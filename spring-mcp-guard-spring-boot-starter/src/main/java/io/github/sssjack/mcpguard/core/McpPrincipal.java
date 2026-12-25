@@ -16,7 +16,9 @@ public final class McpPrincipal {
     public String getId() { return id; }
     public Set<String> getPermissions() { return permissions; }
     public boolean isAuthenticated() { return id != null && !id.trim().isEmpty(); }
+    /** Fail-closed: a null/blank permission is never granted (not even by "*"). */
     public boolean hasPermission(String permission) {
-        return permission == null || permission.isEmpty() || permissions.contains(permission) || permissions.contains("*");
+        if (permission == null || permission.trim().isEmpty()) return false;
+        return permissions.contains(permission) || permissions.contains("*");
     }
 }

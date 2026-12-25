@@ -3,50 +3,533 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <title>spring-mcp-guard demo</title>
+<script>
+/* Language detect before first paint (no flash). */
+(function(){var l=null;try{l=localStorage.getItem('smg-demo-lang');}catch(e){}
+if(l!=='en'&&l!=='zh'){l=((navigator.language||'en').toLowerCase().indexOf('zh')===0)?'zh':'en';}
+document.documentElement.lang=(l==='zh'?'zh-CN':'en');document.documentElement.setAttribute('data-lang',l);window.__smgLang=l;})();
+</script>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--ok:#4ade80;--warn:#fbbf24}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
-main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:clamp(24px,5vw,36px);margin:8px 0}.sub{color:var(--mut);line-height:1.6}
-.card{background:var(--card);border:1px solid #334155;border-radius:14px;padding:18px;margin:16px 0}
-button{background:var(--acc);color:#082f49;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0;min-height:44px}
-button.warn{background:var(--warn);color:#451a03}button.ok{background:var(--ok);color:#052e16}
-pre{background:#020617;border-radius:10px;padding:14px;overflow:auto;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-label{display:block;color:var(--mut);font-size:13px;margin:10px 0 4px}
+:root{--bg:#0f172a;--card:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--ok:#4ade80;--warn:#fbbf24;--err:#f87171;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+main{max-width:860px;margin:0 auto;
+  padding:24px max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.langtoggle{display:flex;gap:6px}
+.langtoggle button{min-height:44px;padding:8px 14px;border-radius:999px;background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:600}
+.langtoggle button.on{background:var(--acc);color:#082f49;border-color:var(--acc)}
+h1{font-size:clamp(24px,5vw,36px);margin:10px 0 6px;line-height:1.25}
+h2{font-size:19px;margin:0 0 12px;line-height:1.35}
+.sub{color:var(--mut);margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#164e63;color:#a5f3fc;font-size:12px;margin:0 6px 6px 0}
+code{background:#020617;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;color:#7dd3fc;word-break:break-all}
+button{font:inherit;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0;min-height:44px;
+  background:var(--acc);color:#082f49;border:1px solid var(--acc);transition:filter .15s,background .15s,border-color .15s}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){filter:brightness(.92)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:transparent;color:var(--acc)}
+button.secondary:hover:not(:disabled){background:rgba(56,189,248,.12);filter:none}
+button.warn{background:var(--warn);border-color:var(--warn);color:#451a03}
+button.ok{background:var(--ok);border-color:var(--ok);color:#052e16}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button.danger:hover:not(:disabled){background:rgba(248,113,113,.12);filter:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}
 input{width:100%;min-height:44px;padding:11px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:var(--fg);font-size:16px}
-.badge{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:#164e63;color:#a5f3fc;font-size:12px;margin-right:6px}
-@media(max-width:480px){button{width:100%;margin:4px 0}}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-</style></head><body><main>
-<span class="badge">deny by default</span><span class="badge">RBAC</span><span class="badge">human confirmation</span><span class="badge">audit</span>
+input[aria-invalid="true"]{border-color:var(--err)}
+.hint{color:var(--err);font-size:13px;margin:4px 0 0;min-height:0}
+.hint:empty{display:none}
+.presets{display:flex;gap:10px;flex-wrap:wrap}
+.preset{flex:1 1 220px;text-align:left;background:#0f172a;color:var(--fg);border:1px solid #475569;font-weight:600}
+.preset small{display:block;color:var(--mut);font-weight:400;margin-top:2px}
+.preset.on{border-color:var(--acc);background:rgba(56,189,248,.14);box-shadow:0 0 0 1px var(--acc) inset}
+.preset.on small{color:#bae6fd}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;background:transparent;color:var(--mut);border:1px solid #475569;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.chip[aria-pressed="true"]{background:rgba(56,189,248,.16);color:#bae6fd;border-color:var(--acc)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:14px 0 0;padding:0;counter-reset:step}
+.steps li{flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--mut);font-size:13px}
+.steps li b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#334155;color:var(--fg);margin-right:6px;font-size:12px}
+.steps li.done{color:var(--fg);border-color:var(--ok)}
+.steps li.done b{background:var(--ok);color:#052e16}
+.outwrap{margin-top:14px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;background:#020617;overflow:hidden}
+.outwrap.ok{border-left-color:var(--ok)} .outwrap.pending{border-left-color:var(--warn)}
+.outwrap.error{border-left-color:var(--err)} .outwrap.loading{border-left-color:var(--acc)}
+.outtitle{padding:8px 14px;font-weight:700;font-size:14px;border-bottom:1px solid var(--line);color:var(--mut)}
+.outwrap.ok .outtitle{color:var(--ok)} .outwrap.pending .outtitle{color:var(--warn)}
+.outwrap.error .outtitle{color:var(--err)} .outwrap.loading .outtitle{color:var(--acc)}
+pre{margin:0;padding:14px;overflow:auto;font-size:13px;line-height:1.55;white-space:pre;max-height:420px}
+.pendingcard{border:1px solid var(--warn);background:rgba(251,191,36,.08);border-radius:12px;padding:16px;margin-top:14px}
+.pendingcard h3{margin:0 0 8px;font-size:16px;color:var(--warn)}
+.pendingcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px;font-size:14px}
+.pendingcard dt{color:var(--mut)} .pendingcard dd{margin:0;word-break:break-all}
+.notice{border:1px solid var(--acc);background:rgba(56,189,248,.1);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
+.notice:empty{display:none}
+.empty{color:var(--mut);border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center;margin-top:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;background:#0f172a}
+.item .meta{color:var(--mut);font-size:13px;word-break:break-all}
+.auditrow{display:flex;flex-wrap:wrap;gap:4px 12px;border-bottom:1px solid var(--line);padding:9px 2px;font-size:13.5px}
+.auditrow:last-child{border-bottom:0}
+.auditrow .ts{color:var(--mut);font-variant-numeric:tabular-nums}
+.outcome{font-weight:700}
+.outcome.ok{color:var(--ok)} .outcome.pending{color:var(--warn)} .outcome.error{color:var(--err)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:480px){
+  .card{padding:14px}
+  .actions button{width:100%;margin:4px 0}
+  .pendingcard dl{grid-template-columns:1fr}
+  .pendingcard dt{margin-top:6px}
+}
+</style></head><body><main id="main">
+<div class="topbar">
+  <div><span class="badge">deny by default</span><span class="badge">RBAC</span><span class="badge">human confirmation</span><span class="badge">audit</span></div>
+  <div class="langtoggle" role="group" aria-label="Language / 语言">
+    <button type="button" id="langEn" aria-pressed="false">EN</button>
+    <button type="button" id="langZh" aria-pressed="false">中文</button>
+  </div>
+</div>
 <h1>🛡️ spring-mcp-guard demo</h1>
-<p class="sub">Existing Spring Boot endpoints, exposed to AI agents only where you annotate them.
-Read-only tools run immediately; write tools wait for human confirmation. Works in mobile browsers (iOS Safari / Android) and on Windows via <code>java -jar</code>.</p>
+<p class="sub" data-i18n="intro"></p>
+<ol class="steps" id="steps">
+  <li data-step="1"><b>1</b><span data-i18n="step1"></span></li>
+  <li data-step="2"><b>2</b><span data-i18n="step2"></span></li>
+  <li data-step="3"><b>3</b><span data-i18n="step3"></span></li>
+  <li data-step="4"><b>4</b><span data-i18n="step4"></span></li>
+  <li data-step="5"><b>5</b><span data-i18n="step5"></span></li>
+</ol>
 
-<div class="card"><h2>1. Identity (demo headers)</h2>
-<label for="principal">Principal</label><input id="principal" value="alice">
-<label for="perms">Permissions (comma separated)</label><input id="perms" value="order:read,order:refund,mcp:confirm">
+<div class="card"><h2 data-i18n="identityTitle"></h2>
+  <div class="presets">
+    <button type="button" class="preset op" id="presetAlice" aria-pressed="false">alice<small data-i18n="aliceDesc"></small></button>
+    <button type="button" class="preset op" id="presetBoss" aria-pressed="false">boss<small data-i18n="bossDesc"></small></button>
+  </div>
+  <label for="principal" data-i18n="principalLabel"></label>
+  <input id="principal" value="alice" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+  <p class="hint" id="principalHint" role="alert"></p>
+  <label for="perms" data-i18n="permsLabel"></label>
+  <input id="perms" value="order:read,order:refund" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+  <div class="chips" id="chips" role="group" aria-label="Permissions"></div>
 </div>
 
-<div class="card"><h2>2. Try the MCP endpoint</h2>
-<button onclick="rpc('tools/list',{})">tools/list</button>
-<button onclick="rpc('tools/call',{name:'queryOrders',arguments:{department:'sales'}})">Call queryOrders (read-only)</button>
-<button class="warn" onclick="refund()">Call refundOrder (write)</button>
-<button class="ok" id="approveBtn" style="display:none" onclick="approve()">✅ Approve pending refund</button>
-<pre id="out">Click a button…</pre></div>
+<div class="card"><h2 data-i18n="tryTitle"></h2>
+  <div class="actions">
+    <button type="button" class="op" id="btnList" data-i18n="btnList"></button>
+    <button type="button" class="op secondary" id="btnQuery" data-i18n="btnQuery"></button>
+    <button type="button" class="op warn" id="btnRefund" data-i18n="btnRefund"></button>
+  </div>
+  <div id="pendingSlot"></div>
+  <p class="notice" id="notice" aria-live="polite"></p>
+  <div class="outwrap" id="outWrap">
+    <div class="outtitle" id="outTitle" aria-live="polite"></div>
+    <pre id="out" aria-live="polite" aria-busy="false"></pre>
+  </div>
+</div>
 
-<div class="card"><h2>How it works</h2>
-<p class="sub">Only <code>@McpExposed</code> methods are listed. Remove <code>order:refund</code> above and refund disappears from tools/list.
-The refund call returns a <code>confirmationId</code> and does nothing until a human approves it. Every outcome is audit-logged.</p></div>
+<div class="card"><h2 data-i18n="pendingTitle"></h2>
+  <p class="sub" data-i18n="pendingSub"></p>
+  <div class="actions"><button type="button" class="op secondary" id="btnPending" data-i18n="btnRefreshPending"></button></div>
+  <div id="pendingList" aria-live="polite"></div>
+</div>
+
+<div class="card"><h2 data-i18n="auditTitle"></h2>
+  <p class="sub" data-i18n="auditSub"></p>
+  <div class="actions"><button type="button" class="op secondary" id="btnAudit" data-i18n="btnRefreshAudit"></button></div>
+  <div id="auditList" aria-live="polite"></div>
+</div>
+
+<div class="card"><h2 data-i18n="howTitle"></h2>
+<p class="sub" id="howBody"></p></div>
+<p class="sr-only" id="srLive" aria-live="assertive"></p>
 </main>
 <script>
-let confirmationId=null;
-function headers(){return {'Content-Type':'application/json','X-Mcp-Principal':document.getElementById('principal').value,'X-Mcp-Permissions':document.getElementById('perms').value};}
-async function show(res){const t=await res.text();document.getElementById('out').textContent=t;try{return JSON.parse(t);}catch(e){return null;}}
-async function rpc(method,params){document.getElementById('out').textContent='Loading…';try{const r=await fetch('/mcp',{method:'POST',headers:headers(),body:JSON.stringify({jsonrpc:'2.0',id:Date.now(),method:method,params:params})});return show(r);}catch(e){document.getElementById('out').textContent='Request failed: '+e.message;}}
-async function refund(){const j=await rpc('tools/call',{name:'refundOrder',arguments:{orderId:1001}});
-  confirmationId=j&&j.result&&j.result.confirmationId;
-  document.getElementById('approveBtn').style.display=confirmationId?'inline-block':'none';}
-async function approve(){if(!confirmationId)return;
-  const r=await fetch('/mcp/confirmations/'+confirmationId+'/approve',{method:'POST',headers:headers()});
-  await show(r);document.getElementById('approveBtn').style.display='none';confirmationId=null;}
+'use strict';
+var I18N={
+en:{intro:'Existing Spring Boot endpoints, exposed to AI agents only where you annotate them. Read-only tools run immediately; write tools wait for human confirmation by a different person.',
+step1:'List tools',step2:'Query orders',step3:'Request refund',step4:'Boss approves',step5:'Check audit',
+identityTitle:'1. Identity (demo headers)',aliceDesc:'Requester · order:read, order:refund',bossDesc:'Approver · order:read, order:refund, mcp:confirm',
+principalLabel:'Principal (X-Mcp-Principal)',permsLabel:'Permissions (X-Mcp-Permissions, comma separated)',
+tryTitle:'2. Try the MCP endpoint',btnList:'tools/list',btnQuery:'Call queryOrders (read-only)',btnRefund:'Call refundOrder (write)',
+pendingTitle:'3. Pending confirmations',pendingSub:'Fetched as boss (needs mcp:confirm) from GET /mcp/confirmations.',btnRefreshPending:'Refresh pending list',
+auditTitle:'4. Audit log',auditSub:'Fetched as boss from GET /mcp/audit. Allowed, denied, pending, approved, rejected — every outcome.',btnRefreshAudit:'Refresh audit log',
+howTitle:'How it works',howBody:'Only <code>@McpExposed</code> methods are listed, and <code>tools/list</code> is filtered by permission — remove <code>order:refund</code> above and the refund tool disappears. A write call returns a <code>confirmationId</code> and does nothing until a different person with <code>mcp:confirm</code> approves it; permission is re-checked at execution time. Every outcome is audit-logged.',
+idle:'Ready — pick an action above.',loading:'Loading…',okTitle:'✅ Success',pendingStatus:'⏳ Pending human confirmation',errorTitle:'❌ Error',
+pendingCardTitle:'⏳ Waiting for approval — nothing has run yet',fTool:'Tool',fArgs:'Arguments',fRequester:'Requested by',fId:'confirmationId',fExpires:'Expires in',
+expiresDefault:'about 10 minutes (server default)',expired:'expired',
+btnApprove:'✅ Approve',btnReject:'Reject',
+switchedBoss:'Switched to boss to approve — the approver must be a different person from the requester, with mcp:confirm.',
+switchedOther:'Switched identity to approve — the approver must be a different person from the requester, with mcp:confirm.',
+approved:'✅ Approved and executed.',rejected:'Rejected — the write was discarded and never ran.',
+emptyPending:'No pending confirmations. Request a refund above and it will appear here.',
+emptyAudit:'No audit events yet. Run a tool call above, then refresh.',
+notLoaded:'Not loaded yet — click refresh.',
+principalAscii:'Principal must be ASCII only (letters, digits, _ - .). Please do not type Chinese characters.',
+principalEmpty:'Principal must not be empty.',
+httpError:function(s){return 'HTTP '+s;},
+err403:'Forbidden: this identity lacks mcp:confirm, or the approver is the same person as the requester.',
+err404:'Not found: the confirmation does not exist, already expired, or was already handled.',
+errNetwork:'Network error — is the demo server still running?',
+retryHint:'The confirmation is kept above; you can retry Approve / Reject.',
+announcePending:'Refund is pending approval. Approve and Reject buttons are ready.',
+sec:function(s){return s+'s';},minSec:function(m,s){return m+'m '+s+'s';}},
+zh:{intro:'存量 Spring Boot 接口，只暴露你标注的。只读工具立即执行；写工具必须由另一个人人工确认后才执行。',
+step1:'看工具列表',step2:'查询订单',step3:'发起退款',step4:'boss 批准',step5:'看审计日志',
+identityTitle:'1. 身份（demo 请求头）',aliceDesc:'请求人 · order:read, order:refund',bossDesc:'批准人 · order:read, order:refund, mcp:confirm',
+principalLabel:'Principal（X-Mcp-Principal）',permsLabel:'权限（X-Mcp-Permissions，逗号分隔）',
+tryTitle:'2. 试 MCP 端点',btnList:'tools/list 看工具',btnQuery:'调用 queryOrders（只读）',btnRefund:'调用 refundOrder（写操作）',
+pendingTitle:'3. 待办列表（待确认）',pendingSub:'以 boss 身份调用 GET /mcp/confirmations（需 mcp:confirm 权限）。',btnRefreshPending:'刷新待办列表',
+auditTitle:'4. 审计日志',auditSub:'以 boss 身份调用 GET /mcp/audit。放行、拒绝、待确认、已批准、已驳回，全部记录。',btnRefreshAudit:'刷新审计日志',
+howTitle:'原理',howBody:'只有标了 <code>@McpExposed</code> 的方法才会被列出，且 <code>tools/list</code> 按权限过滤——把上面的 <code>order:refund</code> 去掉，退款工具就消失。写调用只返回 <code>confirmationId</code>，在另一个持有 <code>mcp:confirm</code> 的人批准前什么都不执行；执行时还会再复检一次权限。每次结果都进审计日志。',
+idle:'就绪——点上面的按钮试试。',loading:'请求中…',okTitle:'✅ 成功',pendingStatus:'⏳ 待人工确认',errorTitle:'❌ 出错了',
+pendingCardTitle:'⏳ 等待批准——此时什么都还没执行',fTool:'工具',fArgs:'参数',fRequester:'发起人',fId:'confirmationId',fExpires:'剩余时间',
+expiresDefault:'约 10 分钟（服务端默认）',expired:'已过期',
+btnApprove:'✅ 批准 Approve',btnReject:'驳回 Reject',
+switchedBoss:'已切换 boss 批准——审批人必须是与申请人不同的人，且持有 mcp:confirm 权限。',
+switchedOther:'已切换身份批准——审批人必须是与申请人不同的人，且持有 mcp:confirm 权限。',
+approved:'✅ 已批准并执行。',rejected:'已驳回——该写操作已被丢弃，从未执行。',
+emptyPending:'暂无待确认事项。在上面发起一笔退款，它会出现在这里。',
+emptyAudit:'暂无审计记录。先在上面调用一次工具，再刷新。',
+notLoaded:'尚未加载——点刷新查看。',
+principalAscii:'principal 只能用 ASCII 字符（英文、数字、_ - .），请勿输入中文。',
+principalEmpty:'principal 不能为空。',
+httpError:function(s){return 'HTTP '+s;},
+err403:'无权限：当前身份缺少 mcp:confirm，或审批人与申请人是同一个人。',
+err404:'未找到：该待确认记录不存在、已过期或已被处理。',
+errNetwork:'网络错误——demo 服务还开着吗？',
+retryHint:'待确认记录保留在上方，可重试批准 / 驳回。',
+announcePending:'退款已进入待批准状态，批准与驳回按钮已就绪。',
+sec:function(s){return s+' 秒';},minSec:function(m,s){return m+' 分 '+s+' 秒';}}
+};
+var lang=window.__smgLang||'en';
+function t(k){return I18N[lang][k];}
+function $(id){return document.getElementById(id);}
+var PRESETS={alice:{principal:'alice',perms:'order:read,order:refund'},
+             boss:{principal:'boss',perms:'order:read,order:refund,mcp:confirm'}};
+var ALL_PERMS=['order:read','order:refund','mcp:confirm'];
+var busyCount=0, pending=null, countdownTimer=null;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pretty(v){try{return JSON.stringify(v,null,2);}catch(e){return String(v);}}
+function permsList(){return $('perms').value.split(',').map(function(s){return s.trim();}).filter(Boolean);}
+function headersFor(p,perms){return{'Content-Type':'application/json','X-Mcp-Principal':p,'X-Mcp-Permissions':perms};}
+function currentHeaders(){return headersFor($('principal').value.trim(),permsList().join(','));}
+function bossHeaders(){return headersFor(PRESETS.boss.principal,PRESETS.boss.perms);}
+
+function setBusy(on){
+  busyCount=Math.max(0,busyCount+(on?1:-1));
+  var busy=busyCount>0;
+  document.querySelectorAll('button.op').forEach(function(b){b.disabled=busy;});
+  $('out').setAttribute('aria-busy',busy?'true':'false');
+  $('main').setAttribute('aria-busy',busy?'true':'false');
+}
+function showOut(kind,title,body){
+  var w=$('outWrap');w.className='outwrap '+kind;
+  $('outTitle').textContent=title;
+  $('out').textContent=(typeof body==='string')?body:pretty(body);
+}
+function markStep(n){var li=document.querySelector('.steps li[data-step="'+n+'"]');if(li)li.classList.add('done');}
+function notice(msg){$('notice').textContent=msg||'';}
+function announce(msg){$('srLive').textContent='';setTimeout(function(){$('srLive').textContent=msg;},30);}
+
+function validatePrincipal(){
+  var v=$('principal').value.trim(),hint=$('principalHint'),msg='';
+  if(!v)msg=t('principalEmpty');
+  else if(/[^\x21-\x7E]/.test(v))msg=t('principalAscii');
+  hint.textContent=msg;
+  $('principal').setAttribute('aria-invalid',msg?'true':'false');
+  return !msg;
+}
+function syncIdentityUI(){
+  var p=$('principal').value.trim(),perms=permsList().join(',');
+  ['alice','boss'].forEach(function(name){
+    var on=(p===PRESETS[name].principal&&perms===PRESETS[name].perms);
+    var btn=$(name==='alice'?'presetAlice':'presetBoss');
+    btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on?'true':'false');
+  });
+  document.querySelectorAll('#chips .chip').forEach(function(chip){
+    chip.setAttribute('aria-pressed',permsList().indexOf(chip.dataset.perm)>=0?'true':'false');
+  });
+}
+function applyPreset(name){
+  $('principal').value=PRESETS[name].principal;
+  $('perms').value=PRESETS[name].perms;
+  validatePrincipal();syncIdentityUI();
+}
+function buildChips(){
+  var box=$('chips');box.innerHTML='';
+  ALL_PERMS.forEach(function(perm){
+    var b=document.createElement('button');
+    b.type='button';b.className='chip op';b.dataset.perm=perm;b.textContent=perm;
+    b.setAttribute('aria-pressed','false');
+    b.onclick=function(){
+      var list=permsList(),i=list.indexOf(perm);
+      if(i>=0)list.splice(i,1);else list.push(perm);
+      $('perms').value=list.join(',');syncIdentityUI();
+    };
+    box.appendChild(b);
+  });
+}
+
+/* Human-readable error from {error,hint} JSON, JSON-RPC error, or HTTP status. */
+function humanError(status,json,fallbackText){
+  var parts=[t('httpError')(status)];
+  var msg=null,hint=null;
+  if(json){
+    if(json.error&&typeof json.error==='object'){msg=json.error.message||json.error.code;}
+    else if(typeof json.error==='string'){msg=json.error;}
+    if(json.hint)hint=json.hint;
+    if(!msg&&json.message)msg=json.message;
+  }
+  if(!msg&&status===403)msg=t('err403');
+  if(!msg&&status===404)msg=t('err404');
+  if(msg)parts.push(String(msg));
+  if(hint&&String(hint)!==String(msg))parts.push(String(hint));
+  if(!msg&&fallbackText)parts.push(fallbackText.slice(0,200));
+  return parts.join(' — ');
+}
+async function request(url,opts){
+  setBusy(true);
+  try{
+    var res=await fetch(url,opts);
+    var text=await res.text(),json=null;
+    try{json=text?JSON.parse(text):null;}catch(e){}
+    return{status:res.status,ok:res.ok,json:json,text:text};
+  }finally{setBusy(false);}
+}
+async function rpc(method,params){
+  if(!validatePrincipal()){$('principal').focus();showOut('error',t('errorTitle'),t('principalAscii'));return null;}
+  showOut('loading',t('loading'),'');
+  try{
+    var r=await request('/mcp',{method:'POST',headers:currentHeaders(),
+      body:JSON.stringify({jsonrpc:'2.0',id:Date.now(),method:method,params:params})});
+    if(!r.ok){showOut('error',t('errorTitle'),humanError(r.status,r.json,r.text)+'\n\n'+(r.json?pretty(r.json):r.text));return null;}
+    var j=r.json;
+    if(j&&j.error){showOut('error',t('errorTitle'),humanError(r.status,j,'')+'\n\n'+pretty(j));return j;}
+    var isPending=!!findConfirmationId(j);
+    showOut(isPending?'pending':'ok',isPending?t('pendingStatus'):t('okTitle'),j);
+    return j;
+  }catch(e){
+    showOut('error',t('errorTitle'),t('errNetwork')+' ('+e.message+')');return null;
+  }
+}
+function findConfirmationId(j){
+  if(!j||typeof j!=='object')return null;
+  if(j.confirmationId)return j.confirmationId;
+  if(j.result&&j.result.confirmationId)return j.result.confirmationId;
+  if(j.result&&j.result.structuredContent&&j.result.structuredContent.confirmationId)return j.result.structuredContent.confirmationId;
+  return null;
+}
+function pick(obj,keys){if(!obj)return null;for(var i=0;i<keys.length;i++){if(obj[keys[i]]!=null&&obj[keys[i]]!=='')return obj[keys[i]];}return null;}
+function expiryMs(obj){
+  var v=pick(obj,['expiresAt','expireAt','expiry','deadline']);
+  if(v!=null){var n=(typeof v==='number')?(v<1e12?v*1000:v):Date.parse(v);if(!isNaN(n))return n;}
+  var s=pick(obj,['remainingSeconds','expiresInSeconds','ttlSeconds','remaining']);
+  if(s!=null&&!isNaN(Number(s)))return Date.now()+Number(s)*1000;
+  return null;
+}
+function fmtRemaining(ms){
+  var s=Math.max(0,Math.round(ms/1000));
+  if(s<=0)return t('expired');
+  return s<60?t('sec')(s):t('minSec')(Math.floor(s/60),s%60);
+}
+
+function renderPendingCard(){
+  var slot=$('pendingSlot');
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+  if(!pending){slot.innerHTML='';return;}
+  var exp=pending.expiresAtMs;
+  slot.innerHTML='<div class="pendingcard" role="group" aria-label="'+esc(t('pendingCardTitle'))+'">'
+    +'<h3>'+esc(t('pendingCardTitle'))+'</h3><dl>'
+    +'<dt>'+esc(t('fTool'))+'</dt><dd><code>'+esc(pending.tool)+'</code></dd>'
+    +'<dt>'+esc(t('fArgs'))+'</dt><dd><code>'+esc(pretty(pending.args))+'</code></dd>'
+    +'<dt>'+esc(t('fRequester'))+'</dt><dd>'+esc(pending.requester)+'</dd>'
+    +'<dt>'+esc(t('fId'))+'</dt><dd><code>'+esc(pending.id)+'</code></dd>'
+    +'<dt>'+esc(t('fExpires'))+'</dt><dd id="pendingCountdown">'+esc(exp?fmtRemaining(exp-Date.now()):t('expiresDefault'))+'</dd>'
+    +'</dl><div class="actions">'
+    +'<button type="button" class="op ok" id="btnApprove">'+esc(t('btnApprove'))+'</button>'
+    +'<button type="button" class="op danger" id="btnReject">'+esc(t('btnReject'))+'</button>'
+    +'</div></div>';
+  $('btnApprove').onclick=function(){decide(pending.id,'approve',pending.requester,true);};
+  $('btnReject').onclick=function(){decide(pending.id,'reject',pending.requester,true);};
+  if(exp){
+    countdownTimer=setInterval(function(){
+      var el=$('pendingCountdown');if(!el){clearInterval(countdownTimer);return;}
+      el.textContent=fmtRemaining(exp-Date.now());
+    },1000);
+  }
+  if(busyCount>0)setBusy(false),setBusy(true); /* re-apply disabled state to fresh buttons */
+}
+
+async function refund(){
+  var requester=$('principal').value.trim();
+  var args={orderId:1001};
+  var j=await rpc('tools/call',{name:'refundOrder',arguments:args});
+  var id=findConfirmationId(j);
+  if(!id)return;
+  markStep(3);
+  pending={id:id,tool:'refundOrder',args:args,requester:requester,expiresAtMs:null};
+  renderPendingCard();
+  announce(t('announcePending'));
+  /* Enrich the summary card from the detail endpoint (as boss); failure is non-fatal. */
+  try{
+    var r=await request('/mcp/confirmations/'+encodeURIComponent(id),{method:'GET',headers:bossHeaders()});
+    if(r.ok&&r.json&&pending&&pending.id===id){
+      pending.tool=pick(r.json,['tool','toolName','name'])||pending.tool;
+      pending.args=pick(r.json,['arguments','args','params'])||pending.args;
+      pending.requester=pick(r.json,['requester','requestedBy','principal','principalId'])||pending.requester;
+      pending.expiresAtMs=expiryMs(r.json);
+      renderPendingCard();
+    }
+  }catch(e){/* keep local summary */}
+  await refreshPending(false);
+  var btn=$('btnApprove');if(btn&&pending)btn.focus();
+}
+
+/* Ensure the approver differs from the requester and holds mcp:confirm;
+   auto-switch identity (and say so) so the demo flow just works. */
+function ensureApprover(requester){
+  var p=$('principal').value.trim(),perms=permsList();
+  if(p&&p!==requester&&perms.indexOf('mcp:confirm')>=0)return;
+  if(requester!==PRESETS.boss.principal){
+    applyPreset('boss');notice(t('switchedBoss'));
+  }else{
+    $('principal').value=PRESETS.alice.principal;
+    $('perms').value='order:read,order:refund,mcp:confirm';
+    validatePrincipal();syncIdentityUI();notice(t('switchedOther'));
+  }
+}
+async function decide(id,action,requester,fromCard){
+  ensureApprover(requester);
+  showOut('loading',t('loading'),'');
+  try{
+    var r=await request('/mcp/confirmations/'+encodeURIComponent(id)+'/'+action,
+      {method:'POST',headers:currentHeaders()});
+    var rpcErr=r.json&&r.json.error&&typeof r.json.error==='object';
+    if(!r.ok||rpcErr){
+      /* Keep the card + confirmationId so the user can retry. */
+      showOut('error',t('errorTitle'),
+        humanError(r.status,r.json,r.text)+'\n'+t('retryHint')+(r.json?'\n\n'+pretty(r.json):''));
+      if(fromCard&&pending)renderPendingCard();
+      return;
+    }
+    markStep(4);
+    if(pending&&pending.id===id){pending=null;renderPendingCard();}
+    showOut('ok',action==='approve'?t('approved'):t('rejected'),
+      r.json?r.json:(action==='approve'?t('approved'):t('rejected')));
+    refreshPending(false);refreshAudit(false);
+  }catch(e){
+    showOut('error',t('errorTitle'),t('errNetwork')+' ('+e.message+')\n'+t('retryHint'));
+    if(fromCard&&pending)renderPendingCard();
+  }
+}
+
+function asArray(json,keys){
+  if(Array.isArray(json))return json;
+  if(json){for(var i=0;i<keys.length;i++){if(Array.isArray(json[keys[i]]))return json[keys[i]];}}
+  return null;
+}
+async function refreshPending(showStatus){
+  var box=$('pendingList');box.dataset.loaded='1';
+  try{
+    var r=await request('/mcp/confirmations',{method:'GET',headers:bossHeaders()});
+    if(!r.ok){box.innerHTML='<div class="empty">'+esc(humanError(r.status,r.json,r.text))+'</div>';return;}
+    var items=asArray(r.json,['items','confirmations','pending','data'])||[];
+    if(!items.length){box.innerHTML='<div class="empty">'+esc(t('emptyPending'))+'</div>';return;}
+    box.innerHTML='';
+    items.forEach(function(it){
+      var id=pick(it,['confirmationId','id']);
+      var tool=pick(it,['tool','toolName','name'])||'(tool)';
+      var req=pick(it,['requester','requestedBy','principal','principalId'])||'?';
+      var args=pick(it,['arguments','args','params']);
+      var exp=expiryMs(it);
+      var div=document.createElement('div');div.className='item';
+      div.innerHTML='<div><code>'+esc(tool)+'</code> · '+esc(t('fRequester'))+': '+esc(req)
+        +(exp?' · '+esc(t('fExpires'))+': '+esc(fmtRemaining(exp-Date.now())):'')+'</div>'
+        +'<div class="meta">'+esc(t('fArgs'))+': <code>'+esc(args?pretty(args):'{}')+'</code><br>'
+        +esc(t('fId'))+': <code>'+esc(id)+'</code></div>';
+      if(id){
+        var row=document.createElement('div');row.className='actions';
+        var a=document.createElement('button');a.type='button';a.className='op ok';a.textContent=t('btnApprove');
+        a.onclick=function(){pending={id:id,tool:tool,args:args||{},requester:req,expiresAtMs:exp};renderPendingCard();decide(id,'approve',req,true);};
+        var rj=document.createElement('button');rj.type='button';rj.className='op danger';rj.textContent=t('btnReject');
+        rj.onclick=function(){pending={id:id,tool:tool,args:args||{},requester:req,expiresAtMs:exp};renderPendingCard();decide(id,'reject',req,true);};
+        row.appendChild(a);row.appendChild(rj);div.appendChild(row);
+      }
+      box.appendChild(div);
+    });
+  }catch(e){
+    box.innerHTML='<div class="empty">'+esc(t('errNetwork'))+' ('+esc(e.message)+')</div>';
+  }
+}
+function outcomeClass(o){
+  o=String(o||'').toUpperCase();
+  if(/PENDING|CONFIRM/.test(o))return'pending';
+  if(/DENIED|REJECT|ERROR|FAIL/.test(o))return'error';
+  return'ok';
+}
+async function refreshAudit(showStatus){
+  var box=$('auditList');box.dataset.loaded='1';
+  try{
+    var r=await request('/mcp/audit',{method:'GET',headers:bossHeaders()});
+    if(!r.ok){box.innerHTML='<div class="empty">'+esc(humanError(r.status,r.json,r.text))+'</div>';return;}
+    var items=asArray(r.json,['items','events','audit','data','records'])||[];
+    if(!items.length){box.innerHTML='<div class="empty">'+esc(t('emptyAudit'))+'</div>';return;}
+    markStep(5);
+    box.innerHTML='';
+    items.slice().reverse().forEach(function(ev){
+      var ts=pick(ev,['timestampMillis','timestamp','ts','time','createdAt']);
+      var when='';
+      if(ts!=null){var d=(typeof ts==='number')?new Date(ts<1e12?ts*1000:ts):new Date(ts);
+        when=isNaN(d)?String(ts):d.toLocaleTimeString();}
+      var outcome=pick(ev,['outcome','status','result'])||'';
+      var row=document.createElement('div');row.className='auditrow';
+      row.innerHTML='<span class="ts">'+esc(when)+'</span>'
+        +'<span class="outcome '+outcomeClass(outcome)+'">'+esc(outcome)+'</span>'
+        +'<span><code>'+esc(pick(ev,['toolName','tool','name'])||'')+'</code></span>'
+        +'<span>'+esc(pick(ev,['principalId','principal','requester'])||'')+'</span>'
+        +'<span class="meta" style="color:var(--mut)">'+esc(pick(ev,['detail','message'])||'')+'</span>';
+      box.appendChild(row);
+    });
+  }catch(e){
+    box.innerHTML='<div class="empty">'+esc(t('errNetwork'))+' ('+esc(e.message)+')</div>';
+  }
+}
+
+function applyLang(l){
+  lang=l;
+  document.documentElement.lang=(l==='zh'?'zh-CN':'en');
+  document.documentElement.setAttribute('data-lang',l);
+  try{localStorage.setItem('smg-demo-lang',l);}catch(e){}
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.dataset.i18n);});
+  $('howBody').innerHTML=t('howBody');
+  $('langEn').classList.toggle('on',l==='en');$('langEn').setAttribute('aria-pressed',l==='en'?'true':'false');
+  $('langZh').classList.toggle('on',l==='zh');$('langZh').setAttribute('aria-pressed',l==='zh'?'true':'false');
+  if($('outWrap').className.replace('outwrap','').trim()==='')showOut('',t('idle'),'');
+  validatePrincipal();renderPendingCard();
+  if($('pendingList').dataset.loaded)refreshPending(false);
+  else $('pendingList').innerHTML='<div class="empty">'+esc(t('notLoaded'))+'</div>';
+  if($('auditList').dataset.loaded)refreshAudit(false);
+  else $('auditList').innerHTML='<div class="empty">'+esc(t('notLoaded'))+'</div>';
+}
+
+$('presetAlice').onclick=function(){applyPreset('alice');notice('');};
+$('presetBoss').onclick=function(){applyPreset('boss');notice('');};
+$('principal').addEventListener('input',function(){validatePrincipal();syncIdentityUI();});
+$('perms').addEventListener('input',syncIdentityUI);
+$('btnList').onclick=async function(){var j=await rpc('tools/list',{});if(j&&!j.error)markStep(1);};
+$('btnQuery').onclick=async function(){var j=await rpc('tools/call',{name:'queryOrders',arguments:{department:'sales'}});if(j&&!j.error)markStep(2);};
+$('btnRefund').onclick=refund;
+$('btnPending').onclick=function(){refreshPending(true);};
+$('btnAudit').onclick=function(){refreshAudit(true);};
+$('langEn').onclick=function(){applyLang('en');};
+$('langZh').onclick=function(){applyLang('zh');};
+
+buildChips();
+applyPreset('alice');
+applyLang(lang);
+showOut('',t('idle'),'');
+refreshPending(false);
+refreshAudit(false);
 </script></body></html>

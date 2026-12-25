@@ -1,0 +1,45 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build (tests run in CI; bytecode target stays Java 8)
+        run: mvn -B -DskipTests package
+      - name: Assemble release assets
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          DEMO_JAR="spring-mcp-guard-demo-${VERSION}.jar"
+          STARTER_JAR="spring-mcp-guard-spring-boot-starter-${VERSION}.jar"
+          # Fail loudly if the tag does not match the pom version.
+          test -f "examples/demo/target/${DEMO_JAR}"
+          test -f "spring-mcp-guard-spring-boot-starter/target/${STARTER_JAR}"
+          mkdir -p dist staging
+          cp "examples/demo/target/${DEMO_JAR}" dist/
+          cp "spring-mcp-guard-spring-boot-starter/target/${STARTER_JAR}" dist/
+          cp dist/"${DEMO_JAR}" dist/"${STARTER_JAR}" run-demo.sh run-demo.bat \
+             README.md README.zh-CN.md README.ja.md LICENSE staging/
+          (cd staging && zip -r "../dist/spring-mcp-guard-${VERSION}.zip" .)
+          (cd dist && sha256sum "spring-mcp-guard-${VERSION}.zip" \
+             "${DEMO_JAR}" "${STARTER_JAR}" > "spring-mcp-guard-${VERSION}.sha256")
+          ls -l dist
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/spring-mcp-guard-*.zip
+            dist/spring-mcp-guard-*.sha256
+            dist/spring-mcp-guard-demo-*.jar
+            dist/spring-mcp-guard-spring-boot-starter-*.jar

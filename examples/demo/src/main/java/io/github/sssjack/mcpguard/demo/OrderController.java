@@ -4,12 +4,16 @@ import io.github.sssjack.mcpguard.annotation.McpExposed;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Existing business controller. Only annotated methods become MCP tools. */
 @RestController
 public class OrderController {
-    private final List<Map<String, Object>> orders = new ArrayList<Map<String, Object>>();
+    private final List<Map<String, Object>> orders = new CopyOnWriteArrayList<Map<String, Object>>();
 
     public OrderController() {
         orders.add(order(1001L, "sales", 1299.0, "PAID"));
@@ -27,7 +31,13 @@ public class OrderController {
     public List<Map<String, Object>> queryOrders(String department) {
         List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
         for (Map<String, Object> o : orders) {
-            if (department == null || department.equals(o.get("department"))) out.add(o);
+            // Snapshot each order under its lock so callers/serialisation never
+            // see a half-updated map or mutate the stored one.
+            synchronized (o) {
+                if (department == null || department.equals(o.get("department"))) {
+                    out.add(new LinkedHashMap<String, Object>(o));
+                }
+            }
         }
         return out;
     }
@@ -35,7 +45,15 @@ public class OrderController {
     @McpExposed(description = "Refund one order (write, needs human confirmation)", readOnly = false, permission = "order:refund")
     public String refundOrder(long orderId) {
         for (Map<String, Object> o : orders) {
-            if (Long.valueOf(orderId).equals(o.get("id"))) { o.put("status", "REFUNDED"); return "Order " + orderId + " refunded"; }
+            synchronized (o) {
+                if (Long.valueOf(orderId).equals(o.get("id"))) {
+                    if ("REFUNDED".equals(o.get("status"))) {
+                        return "Order " + orderId + " already refunded（已退款）";
+                    }
+                    o.put("status", "REFUNDED");
+                    return "Order " + orderId + " refunded";
+                }
+            }
         }
         return "Order " + orderId + " not found";
     }

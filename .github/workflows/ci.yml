@@ -3,8 +3,20 @@ on: [push, pull_request]
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 8 = legacy Boot 2.7 / Java 8 estates this project targets;
+        # 17 = current LTS. All modules (starter, demo, identity-examples)
+        # compile on both: bytecode target is 1.8 and the Sa-Token version
+        # used by identity-examples (1.46.0) is Java 8 bytecode targeting
+        # Spring Boot 2.7.18, so no module needs excluding on JDK 8.
+        java: ['8', '17']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17', cache: maven }
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
       - run: mvn -B test

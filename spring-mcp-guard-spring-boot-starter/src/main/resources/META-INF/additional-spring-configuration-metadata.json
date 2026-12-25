@@ -1,0 +1,52 @@
+{
+  "groups": [
+    {
+      "name": "spring.mcp.guard",
+      "description": "spring-mcp-guard: deny-by-default MCP exposure for existing Spring Boot applications."
+    }
+  ],
+  "properties": [
+    {
+      "defaultValue": true,
+      "description": "Master switch. When false, no MCP endpoints or tool scanning are registered.",
+      "name": "spring.mcp.guard.enabled",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "defaultValue": false,
+      "description": "Trust X-Mcp-Principal / X-Mcp-Permissions request headers as the caller identity. Local demo or trusted-gateway use only; never enable on an internet-facing app without a gateway that strips and re-sets these headers after authentication.",
+      "name": "spring.mcp.guard.trust-headers",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "defaultValue": 262144,
+      "description": "Maximum accepted size in bytes of a POST /mcp request body (default 256 KB). Larger requests are rejected before dispatch.",
+      "name": "spring.mcp.guard.max-body-bytes",
+      "type": "java.lang.Long"
+    },
+    {
+      "defaultValue": 65536,
+      "description": "Maximum accepted size in bytes of the tools/call arguments object (default 64 KB). Larger arguments are rejected before permission checks and execution.",
+      "name": "spring.mcp.guard.max-arguments-bytes",
+      "type": "java.lang.Long"
+    },
+    {
+      "defaultValue": 262144,
+      "description": "Maximum size in bytes of a tool result returned to the MCP client (default 256 KB). Larger results are truncated/rejected instead of being sent whole; this is a size cap, not redaction - return DTOs without secrets.",
+      "name": "spring.mcp.guard.max-result-bytes",
+      "type": "java.lang.Long"
+    },
+    {
+      "defaultValue": 300,
+      "description": "Per-principal tools/call rate limit per minute. 0 disables rate limiting.",
+      "name": "spring.mcp.guard.rate-limit-per-minute",
+      "type": "java.lang.Integer"
+    },
+    {
+      "defaultValue": [],
+      "description": "Comma-separated tool names to disable at runtime without redeploying annotations. Disabled tools are hidden from tools/list and rejected on tools/call.",
+      "name": "spring.mcp.guard.disabled-tools",
+      "type": "java.util.List<java.lang.String>"
+    }
+  ]
+}

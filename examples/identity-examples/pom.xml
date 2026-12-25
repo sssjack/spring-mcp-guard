@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>io.github.sssjack</groupId><artifactId>spring-mcp-guard-parent</artifactId><version>0.2.0</version><relativePath>../../pom.xml</relativePath></parent>
+  <artifactId>spring-mcp-guard-identity-examples</artifactId>
+  <name>spring-mcp-guard-identity-examples</name>
+  <description>Compile-checked McpPrincipalResolver examples: Sa-Token and Spring Security. Not a runnable app, not packaged into the demo.</description>
+  <properties>
+    <!-- cn.dev33:sa-token-spring-boot-starter 1.46.0 verified on Maven Central:
+         Java 8 bytecode (class file 52), its sa-token-spring-boot2-dependencies
+         targets Spring Boot 2.7.18. -->
+    <sa-token.version>1.46.0</sa-token.version>
+  </properties>
+  <dependencies>
+    <dependency><groupId>io.github.sssjack</groupId><artifactId>spring-mcp-guard-spring-boot-starter</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>
+    <dependency><groupId>cn.dev33</groupId><artifactId>sa-token-spring-boot-starter</artifactId><version>${sa-token.version}</version></dependency>
+  </dependencies>
+</project>

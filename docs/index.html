@@ -1,159 +1,323 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en" data-lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>spring-mcp-guard — Deny-by-default MCP for Spring Boot 2.7 (Boot 3 on roadmap)</title>
-<meta name="description" content="Expose existing Spring Boot endpoints to AI agents safely: deny by default, reuse RBAC, human confirmation for writes, full audit.">
+<meta name="description" id="metaDesc" content="Expose existing Spring Boot endpoints to AI agents safely: deny by default, reuse RBAC, human confirmation for writes, full audit.">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="og-image.png" type="image/png">
+<link rel="apple-touch-icon" href="og-image.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="spring-mcp-guard">
+<meta property="og:title" id="ogTitle" content="spring-mcp-guard — Deny-by-default MCP for Spring Boot 2.7">
+<meta property="og:description" id="ogDesc" content="Expose existing Spring Boot endpoints to AI agents safely: deny by default, reuse RBAC, human confirmation for writes, full audit.">
+<meta property="og:url" content="https://sssjack.github.io/spring-mcp-guard/">
+<meta property="og:image" content="https://sssjack.github.io/spring-mcp-guard/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" id="twTitle" content="spring-mcp-guard — Deny-by-default MCP for Spring Boot 2.7">
+<meta name="twitter:description" id="twDesc" content="Expose existing Spring Boot endpoints to AI agents safely: deny by default, reuse RBAC, human confirmation for writes, full audit.">
+<meta name="twitter:image" content="https://sssjack.github.io/spring-mcp-guard/og-image.png">
+<script>
+/* Language detect in <head>, before first paint: no flash of the wrong language. */
+window.__smgMeta={
+en:{title:'spring-mcp-guard — Deny-by-default MCP for Spring Boot 2.7 (Boot 3 on roadmap)',
+    desc:'Expose existing Spring Boot endpoints to AI agents safely: deny by default, reuse RBAC, two-person confirmation for writes, full audit.'},
+zh:{title:'spring-mcp-guard — 给 Spring Boot 2.7 的默认拒绝 MCP（Boot 3 在路线图）',
+    desc:'把存量 Spring Boot 接口安全开放给 AI agent：默认拒绝、复用 RBAC、写操作双人确认、全量审计。'},
+ja:{title:'spring-mcp-guard — Spring Boot 2.7 向けデフォルト拒否 MCP（Boot 3 はロードマップ）',
+    desc:'既存の Spring Boot エンドポイントを AI エージェントへ安全に公開：デフォルト拒否、RBAC 再利用、書き込みは二人確認、全監査。'}};
+(function(){var l=null;try{l=localStorage.getItem('smg-lang');}catch(e){}
+if(l!=='en'&&l!=='zh'&&l!=='ja'){var n=(navigator.language||'en').toLowerCase();
+  l=n.indexOf('zh')===0?'zh':(n.indexOf('ja')===0?'ja':'en');}
+document.documentElement.lang=(l==='zh'?'zh-CN':l);
+document.documentElement.setAttribute('data-lang',l);
+document.title=window.__smgMeta[l].title;
+var m=document.getElementById('metaDesc');if(m)m.setAttribute('content',window.__smgMeta[l].desc);
+window.__smgLang=l;})();
+</script>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--line:#334155}
+:root{--bg:#0f172a;--card:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--line:#334155;--warn:#fbbf24}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans",sans-serif;background:var(--bg);color:var(--fg);line-height:1.65}
-header{position:sticky;top:0;background:rgba(15,23,42,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
-.nav{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.logo{font-weight:800}.lang button{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:44px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;background:rgba(15,23,42,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+.nav{max-width:980px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));
+  display:flex;flex-wrap:nowrap;gap:10px;align-items:center;justify-content:space-between;min-height:56px}
+.logo{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lang{display:flex;gap:6px;flex:none}
+.lang button{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:44px;font:inherit;font-size:14px}
+.lang button:hover{color:var(--fg);border-color:var(--acc)}
 .lang button.on{color:#082f49;background:var(--acc);border-color:var(--acc);font-weight:700}
-main{max-width:980px;margin:0 auto;padding:28px 16px 64px}
+main{max-width:980px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{font-size:clamp(30px,6vw,52px);line-height:1.15;margin:18px 0 10px}
 h2{font-size:clamp(21px,4vw,28px);margin:42px 0 12px}
 .lead{color:var(--mut);font-size:clamp(16px,2.6vw,19px);max-width:760px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
-.cta a{background:var(--acc);color:#082f49;font-weight:800;text-decoration:none;padding:13px 20px;border-radius:12px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 8px}
+.cta a{background:var(--acc);color:#082f49;font-weight:800;text-decoration:none;padding:13px 20px;border-radius:12px;min-height:44px;display:inline-flex;align-items:center}
+.cta a:hover{filter:brightness(1.1)} .cta a:active{filter:brightness(.92)}
 .cta a.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.prereq{color:var(--mut);font-size:13.5px;margin:4px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .card h3{margin:0 0 8px}.card p{color:var(--mut);margin:0}
-pre{background:#020617;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font-size:13.5px;line-height:1.55}
+.codewrap{position:relative;margin:14px 0}
+.codewrap pre{margin:0}
+pre{background:#020617;border:1px solid var(--line);border-radius:12px;padding:16px;padding-right:96px;overflow-x:auto;overflow-y:hidden;
+  font-size:13.5px;line-height:1.55;white-space:pre;-webkit-overflow-scrolling:touch}
 code{color:#7dd3fc}
-.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+.copybtn{position:absolute;top:8px;right:8px;min-height:44px;padding:8px 14px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;font-weight:700;
+  background:#1e293b;color:var(--acc);border:1px solid var(--line)}
+.copybtn:hover{border-color:var(--acc)} .copybtn:active{filter:brightness(1.25)}
+.warnbox{border:1px solid var(--warn);background:rgba(251,191,36,.08);border-radius:12px;padding:12px 16px;color:#fde68a;margin:14px 0}
+.tblshell{position:relative}
+.tblshell::after{content:"";position:absolute;top:0;right:0;bottom:0;width:44px;pointer-events:none;border-radius:0 12px 12px 0;
+  background:linear-gradient(to right,rgba(15,23,42,0),rgba(15,23,42,.92));transition:opacity .2s}
+.tblshell.atend::after{opacity:0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:14px}
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{background:#16233c}td:nth-child(2),th:nth-child(2){background:rgba(56,189,248,.12)}td:first-child,th:first-child{position:sticky;left:0;background:#16233c}td:first-child{font-weight:600}
-img.arch{width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
-footer{color:var(--mut);border-top:1px solid var(--line);padding:24px 16px;text-align:center;font-size:14px}
-[data-lang]{display:none}[data-lang].show{display:block}
-.note{color:var(--mut);font-size:14px}@media(max-width:560px){pre{white-space:pre-wrap;word-break:break-word}}
+thead th{background:#16233c}
+td:nth-child(2),th:nth-child(2){background:rgba(56,189,248,.12)}
+th[scope="row"]{position:sticky;left:0;background:#16233c;font-weight:600;z-index:1}
+.archwrap{overflow-x:auto;border-radius:14px;-webkit-overflow-scrolling:touch}
+img.arch{display:block;width:100%;min-width:720px;height:auto;border-radius:14px;border:1px solid var(--line)}
+figcaption,.note{color:var(--mut);font-size:14px;margin-top:8px}
+figure{margin:0}
+footer{color:var(--mut);border-top:1px solid var(--line);padding:16px;text-align:center;font-size:14px}
+footer a{color:var(--acc);display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+[data-lang]{display:none}
+html[data-lang="en"] [data-lang="en"],html[data-lang="zh"] [data-lang="zh"],html[data-lang="ja"] [data-lang="ja"]{display:block}
+@media(max-width:560px){
+  .nav{padding-top:6px;padding-bottom:6px}
+  .logo{font-size:15px}
+  .lang button{padding:6px 9px;font-size:13.5px}
+  pre{font-size:12.5px}
+}
 </style></head><body>
 <header><div class="nav"><span class="logo">🛡️ spring-mcp-guard</span>
-<span class="lang">
-<button data-set="en" class="on">EN</button><button data-set="zh">中文</button><button data-set="ja">日本語</button>
+<span class="lang" role="group" aria-label="Language">
+<button type="button" data-set="en" aria-pressed="false">EN</button><button type="button" data-set="zh" aria-pressed="false">中文</button><button type="button" data-set="ja" aria-pressed="false">日本語</button>
 </span></div></header>
 <main>
 
-<section data-lang="en" class="show">
+<section data-lang="en">
 <h1>Expose Spring Boot to AI agents.<br>Nothing by default.</h1>
-<p class="lead">Your legacy Boot 2.7 system already has controllers, login and RBAC. spring-mcp-guard lets agents call it via MCP — only where you annotate, read-only vs write distinguished, your permissions reused, writes confirmed by a human, every call audited.</p>
-<div class="cta"><a href="https://github.com/sssjack/spring-mcp-guard/releases/download/v0.1.0/spring-mcp-guard-demo-0.1.0.jar">⬇ Download demo jar</a><a class="ghost" href="https://github.com/sssjack/spring-mcp-guard">GitHub</a></div>
+<p class="lead">Your legacy Boot 2.7 system already has controllers, login and RBAC. spring-mcp-guard lets agents call it via MCP — only where you annotate, read-only vs write distinguished, your permissions reused, writes confirmed by a second person, every call audited.</p>
+<div class="cta"><a href="https://github.com/sssjack/spring-mcp-guard/releases/download/v0.2.0/spring-mcp-guard-demo-0.2.0.jar">⬇ Download demo jar</a><a class="ghost" href="https://github.com/sssjack/spring-mcp-guard">GitHub</a></div>
+<p class="prereq">v0.2.0 · JDK 8+ · Windows / macOS / Linux</p>
+<h2>Architecture</h2>
+<figure><div class="archwrap"><a href="assets/architecture.svg"><img class="arch" src="assets/architecture.svg" alt="spring-mcp-guard architecture diagram (tap to enlarge)"></a></div>
+<figcaption>Agent → MCP endpoint → deny-by-default guard (annotation allowlist + your RBAC) → read-only tools run at once, write tools wait for a second person's confirmation → full audit. Scroll sideways on small screens, or tap to enlarge.</figcaption></figure>
 <h2>Features</h2><div class="grid">
 <div class="card"><h3>🚫 Deny by default</h3><p>Unannotated endpoints are invisible. tools/list is filtered by caller permission.</p></div>
 <div class="card"><h3>🔐 Reuse your RBAC</h3><p>Permission SPI (you implement it) plugs into Sa-Token / Shiro / Spring Security / data-scope rules.</p></div>
-<div class="card"><h3>✋ Human confirmation</h3><p>Write tools return a confirmationId and run only after a human approves.</p></div>
-<div class="card"><h3>🧾 Full audit</h3><p>Allowed, denied, pending, confirmed, rejected, error — every outcome logged.</p></div>
+<div class="card"><h3>✋ Two-person confirmation</h3><p>Write tools return a confirmationId and run only after a different person approves; permission is re-checked at execution.</p></div>
+<div class="card"><h3>🧾 Full audit</h3><p>Allowed, denied, pending, confirmed, rejected, error — every outcome logged, queryable via API.</p></div>
 <div class="card"><h3>🏛️ Legacy friendly</h3><p>Java 8 bytecode, Boot 2.7 verified. No Java-17-only SDK dependency.</p></div>
-<div class="card"><h3>📱 Web demo</h3><p>Responsive demo UI for iOS/Android browsers; runs on Windows via java -jar.</p></div></div>
+<div class="card"><h3>📱 Web demo</h3><p>Responsive demo UI with pending list and audit view for iOS/Android browsers; runs on Windows via java -jar.</p></div></div>
 <h2>Quick start</h2>
+<div class="warnbox">⚠️ Not on Maven Central yet — clone the repo and install to your local Maven repository first, then add the dependency below.</div>
+<pre>git clone https://github.com/sssjack/spring-mcp-guard.git
+cd spring-mcp-guard &amp;&amp; mvn -DskipTests install</pre>
 <pre>&lt;dependency&gt;
   &lt;groupId&gt;io.github.sssjack&lt;/groupId&gt;
   &lt;artifactId&gt;spring-mcp-guard-spring-boot-starter&lt;/artifactId&gt;
-  &lt;version&gt;0.1.0&lt;/version&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
 &lt;/dependency&gt;</pre>
 <pre>@McpExposed(description = "Query orders", readOnly = true,  permission = "order:read")
 public List&lt;Order&gt; queryOrders(String department) { /* existing logic */ }
 
 @McpExposed(description = "Refund order", readOnly = false, permission = "order:refund")
 public String refundOrder(long orderId) { /* waits for human confirmation */ }</pre>
-<h2>Comparison</h2><div class="tblwrap"><table>
-<tr><th>Capability</th><th>spring-mcp-guard</th><th>Spring AI MCP</th><th>springdoc MCP</th><th>api2mcp4j</th><th>Kong/Cloudflare</th></tr>
-<tr><td>Boot 2.7 / Java 8</td><td>✅</td><td>❌</td><td>❌ Boot 4</td><td>⚠️</td><td>n/a</td></tr>
-<tr><td>Deny-by-default allowlist</td><td>✅</td><td>⚠️ manual</td><td>⚠️ opt-in</td><td>❌</td><td>⚠️ route</td></tr>
-<tr><td>In-app RBAC + data scope</td><td>✅ SPI</td><td>❌</td><td>❌</td><td>❌</td><td>❌ edge only</td></tr>
-<tr><td>Write human confirmation</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-<tr><td>Full audit log</td><td>✅</td><td>❌</td><td>⚠️</td><td>❌</td><td>⚠️</td></tr></table></div>
-<p class="note">Based on public docs as of 2026-12-25. Corrections welcome.</p>
+<p class="note">Configuration: <code>spring.mcp.guard.enabled=true</code> (default on) · <code>spring.mcp.guard.trust-headers=false</code> (default off — only enable behind a trusted gateway that sets identity headers after auth; the demo turns it on, production must not expose it directly).</p>
+<h2>Comparison</h2>
+<p class="lead">Others have caught up on opt-in exposure, approval and audit. spring-mcp-guard's remaining edge is specific: it runs on legacy Boot 2.7 / Java 8, filters <code>tools/list</code> by your in-app RBAC, and enforces two-person confirmation (approver ≠ requester, permission re-checked twice).</p>
+<div class="tblshell"><div class="tblwrap"><table>
+<thead><tr><th scope="col">Capability</th><th scope="col">spring-mcp-guard</th><th scope="col">Spring AI MCP</th><th scope="col">springdoc MCP</th><th scope="col">api2mcp4j</th><th scope="col">Kong/Cloudflare</th></tr></thead>
+<tbody>
+<tr><th scope="row">Boot 2.7 / Java 8 legacy</th><td>✅</td><td>❌</td><td>❌ Boot 4</td><td>❌ Java 17+ / Boot 4</td><td>n/a</td></tr>
+<tr><th scope="row">Deny-by-default allowlist</th><td>✅ annotation</td><td>⚠️ manual registration</td><td>✅ opt-in</td><td>❌</td><td>⚠️ route-level</td></tr>
+<tr><th scope="row">tools/list filtered by permission</th><td>✅ by RBAC</td><td>❌</td><td>❌</td><td>❌</td><td>⚠️ route-level</td></tr>
+<tr><th scope="row">In-app RBAC + data scope</th><td>✅ SPI</td><td>❌</td><td>❌</td><td>❌</td><td>❌ edge only</td></tr>
+<tr><th scope="row">Write human confirmation</th><td>✅ two-person*</td><td>❌</td><td>⚠️ mutating tools need approval by default, but self-approval allowed</td><td>❌</td><td>❌</td></tr>
+<tr><th scope="row">Audit log</th><td>✅</td><td>❌</td><td>✅ structured, with redaction</td><td>❌</td><td>⚠️</td></tr>
+<tr><th scope="row">Management dashboard</th><td>⚠️ demo page + pending/audit API</td><td>❌</td><td>✅ built-in</td><td>❌</td><td>⚠️ vendor console</td></tr>
+</tbody></table></div></div>
+<p class="note">✅ built-in · ⚠️ partial / manual / with caveats · ❌ not available. *Approver must differ from requester; permission is re-checked at request and at execution. Based on public docs as of 2026-12-25; corrections welcome. Table scrolls sideways on small screens.</p>
 <h2>Deploy the demo</h2>
 <pre># Windows / macOS / Linux, JDK 8+
-java -jar spring-mcp-guard-demo-0.1.0.jar
+java -jar spring-mcp-guard-demo-0.2.0.jar
 # open http://localhost:8080  (phone on same LAN: http://&lt;pc-ip&gt;:8080)</pre>
 <p class="lead">No native iOS/Android/Windows app — demo and this site are web-based by design. Boot 3 needs the javax→jakarta import swap; a verified Boot 3 module is on the roadmap.</p>
 </section>
 
 <section data-lang="zh">
 <h1>把 Spring Boot 开放给 AI agent。<br>默认什么都不暴露。</h1>
-<p class="lead">你的存量 Boot 2.7 系统已经有 Controller、登录和 RBAC。spring-mcp-guard 让 agent 通过 MCP 调用它——只暴露你标注的，只读/写分开，复用现有权限，写操作人工确认，每次调用全量审计。</p>
-<div class="cta"><a href="https://github.com/sssjack/spring-mcp-guard/releases/download/v0.1.0/spring-mcp-guard-demo-0.1.0.jar">⬇ 下载 demo jar</a><a class="ghost" href="https://github.com/sssjack/spring-mcp-guard">GitHub</a></div>
+<p class="lead">你的存量 Boot 2.7 系统已经有 Controller、登录和 RBAC。spring-mcp-guard 让 agent 通过 MCP 调用它——只暴露你标注的，只读/写分开，复用现有权限，写操作由第二个人确认，每次调用全量审计。</p>
+<div class="cta"><a href="https://github.com/sssjack/spring-mcp-guard/releases/download/v0.2.0/spring-mcp-guard-demo-0.2.0.jar">⬇ 下载 demo jar</a><a class="ghost" href="https://github.com/sssjack/spring-mcp-guard">GitHub</a></div>
+<p class="prereq">v0.2.0 · JDK 8+ · Windows / macOS / Linux</p>
+<h2>架构</h2>
+<figure><div class="archwrap"><a href="assets/architecture.svg"><img class="arch" src="assets/architecture.svg" alt="spring-mcp-guard 架构图（点按放大）"></a></div>
+<figcaption>Agent → MCP 端点 → 默认拒绝的守卫（注解白名单 + 你的 RBAC）→ 只读工具立即执行、写工具等第二个人确认 → 全量审计。小屏幕可横向滑动，或点按放大。</figcaption></figure>
 <h2>功能</h2><div class="grid">
 <div class="card"><h3>🚫 默认拒绝</h3><p>没标注的端点不可见，tools/list 按调用者权限过滤。</p></div>
 <div class="card"><h3>🔐 复用你的 RBAC</h3><p>权限 SPI（需自行实现）可接 Sa-Token / Shiro / Spring Security / 数据权限。</p></div>
-<div class="card"><h3>✋ 人工确认</h3><p>写工具返回 confirmationId，人工批准后才执行。</p></div>
-<div class="card"><h3>🧾 全量审计</h3><p>放行、拒绝、待确认、已确认、已驳回、错误，全部记录。</p></div>
+<div class="card"><h3>✋ 双人确认</h3><p>写工具返回 confirmationId，另一个人批准后才执行；执行时再复检权限。</p></div>
+<div class="card"><h3>🧾 全量审计</h3><p>放行、拒绝、待确认、已确认、已驳回、错误，全部记录，可经 API 查询。</p></div>
 <div class="card"><h3>🏛️ 存量友好</h3><p>Java 8 字节码，Boot 2.7 已验证，不依赖 Java 17 专属 SDK。</p></div>
-<div class="card"><h3>📱 Web demo</h3><p>响应式页面适配 iOS/安卓浏览器；Windows 上 java -jar 直接跑。</p></div></div>
+<div class="card"><h3>📱 Web demo</h3><p>响应式页面带待办列表与审计视图，适配 iOS/安卓浏览器；Windows 上 java -jar 直接跑。</p></div></div>
 <h2>快速开始</h2>
+<div class="warnbox">⚠️ 尚未发布到 Maven Central——先 clone 仓库、本地 install 到 Maven 本地库，再加下面的依赖。</div>
+<pre>git clone https://github.com/sssjack/spring-mcp-guard.git
+cd spring-mcp-guard &amp;&amp; mvn -DskipTests install</pre>
 <pre>&lt;dependency&gt;
   &lt;groupId&gt;io.github.sssjack&lt;/groupId&gt;
   &lt;artifactId&gt;spring-mcp-guard-spring-boot-starter&lt;/artifactId&gt;
-  &lt;version&gt;0.1.0&lt;/version&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
 &lt;/dependency&gt;</pre>
 <pre>@McpExposed(description = "查询订单", readOnly = true,  permission = "order:read")
 public List&lt;Order&gt; queryOrders(String department) { /* 原有逻辑 */ }
 
 @McpExposed(description = "退款", readOnly = false, permission = "order:refund")
 public String refundOrder(long orderId) { /* 等人工确认后才执行 */ }</pre>
-<h2>竞品对比</h2><div class="tblwrap"><table>
-<tr><th>能力</th><th>spring-mcp-guard</th><th>Spring AI MCP</th><th>springdoc MCP</th><th>api2mcp4j</th><th>Kong/Cloudflare</th></tr>
-<tr><td>Boot 2.7 / Java 8 存量</td><td>✅</td><td>❌</td><td>❌ Boot 4</td><td>⚠️</td><td>不适用</td></tr>
-<tr><td>默认拒绝白名单</td><td>✅</td><td>⚠️ 手工</td><td>⚠️ opt-in</td><td>❌</td><td>⚠️ 路由级</td></tr>
-<tr><td>应用内 RBAC + 数据权限</td><td>✅ SPI</td><td>❌</td><td>❌</td><td>❌</td><td>❌ 仅边缘</td></tr>
-<tr><td>写操作人工确认</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-<tr><td>全量审计</td><td>✅</td><td>❌</td><td>⚠️</td><td>❌</td><td>⚠️</td></tr></table></div>
-<p class="note">基于 2026-12-25 公开文档，如有出入欢迎更正。</p>
+<p class="note">配置项：<code>spring.mcp.guard.enabled=true</code>（默认开）· <code>spring.mcp.guard.trust-headers=false</code>（默认关——仅在可信网关认证后设置身份头时才开；demo 开了，生产不要直接暴露）。</p>
+<h2>竞品对比</h2>
+<p class="lead">opt-in 暴露、人工批准、审计这些别人已经补齐了。spring-mcp-guard 的差异收紧为三点：跑在 Boot 2.7 / Java 8 存量系统上、按应用内 RBAC 过滤 <code>tools/list</code>、双人确认（审批人≠申请人，权限双复检）。</p>
+<div class="tblshell"><div class="tblwrap"><table>
+<thead><tr><th scope="col">能力</th><th scope="col">spring-mcp-guard</th><th scope="col">Spring AI MCP</th><th scope="col">springdoc MCP</th><th scope="col">api2mcp4j</th><th scope="col">Kong/Cloudflare</th></tr></thead>
+<tbody>
+<tr><th scope="row">Boot 2.7 / Java 8 存量</th><td>✅</td><td>❌</td><td>❌ Boot 4</td><td>❌ 需 Java 17+ / Boot 4</td><td>不适用</td></tr>
+<tr><th scope="row">默认拒绝白名单</th><td>✅ 注解</td><td>⚠️ 手工注册</td><td>✅ opt-in</td><td>❌</td><td>⚠️ 路由级</td></tr>
+<tr><th scope="row">tools/list 按权限过滤</th><td>✅ 按 RBAC</td><td>❌</td><td>❌</td><td>❌</td><td>⚠️ 路由级</td></tr>
+<tr><th scope="row">应用内 RBAC + 数据权限</th><td>✅ SPI</td><td>❌</td><td>❌</td><td>❌</td><td>❌ 仅边缘</td></tr>
+<tr><th scope="row">写操作人工确认</th><td>✅ 双人确认*</td><td>❌</td><td>⚠️ mutating 工具默认需批准，但可自批</td><td>❌</td><td>❌</td></tr>
+<tr><th scope="row">审计日志</th><td>✅</td><td>❌</td><td>✅ 结构化审计，带脱敏</td><td>❌</td><td>⚠️</td></tr>
+<tr><th scope="row">管理 Dashboard</th><td>⚠️ demo 页 + 待办/审计 API</td><td>❌</td><td>✅ 自带</td><td>❌</td><td>⚠️ 厂商控制台</td></tr>
+</tbody></table></div></div>
+<p class="note">✅ 内置 · ⚠️ 部分支持 / 需手工 / 有条件 · ❌ 不支持。*审批人必须与申请人不同；发起与执行时各复检一次权限。基于 2026-12-25 公开文档，如有出入欢迎更正。小屏幕上表格可横向滑动。</p>
 <h2>部署 demo</h2>
 <pre># Windows / macOS / Linux 通用，需 JDK 8+
-java -jar spring-mcp-guard-demo-0.1.0.jar
+java -jar spring-mcp-guard-demo-0.2.0.jar
 # 打开 http://localhost:8080（手机同局域网：http://&lt;电脑IP&gt;:8080）</pre>
 <p class="lead">没有 iOS/Android/Windows 原生 App，demo 与官网均为 Web 形态。Boot 3 需做 javax→jakarta import 替换，已验证的 Boot 3 模块在路线图上。</p>
 </section>
 
 <section data-lang="ja">
 <h1>Spring Boot を AI エージェントへ。<br>デフォルトでは何も公開しない。</h1>
-<p class="lead">既存の Boot 2.7 システムには Controller、ログイン、RBAC があります。spring-mcp-guard は MCP 経由の呼び出しを、注釈したものだけ、読み取り/書き込みを区別し、既存権限を再利用、書き込みは人間確認、全呼び出しを監査して可能にします。</p>
-<div class="cta"><a href="https://github.com/sssjack/spring-mcp-guard/releases/download/v0.1.0/spring-mcp-guard-demo-0.1.0.jar">⬇ デモ jar をダウンロード</a><a class="ghost" href="https://github.com/sssjack/spring-mcp-guard">GitHub</a></div>
+<p class="lead">既存の Boot 2.7 システムには Controller、ログイン、RBAC があります。spring-mcp-guard は MCP 経由の呼び出しを、注釈したものだけ、読み取り/書き込みを区別し、既存権限を再利用、書き込みは二人目の確認、全呼び出しを監査して可能にします。</p>
+<div class="cta"><a href="https://github.com/sssjack/spring-mcp-guard/releases/download/v0.2.0/spring-mcp-guard-demo-0.2.0.jar">⬇ デモ jar をダウンロード</a><a class="ghost" href="https://github.com/sssjack/spring-mcp-guard">GitHub</a></div>
+<p class="prereq">v0.2.0 · JDK 8+ · Windows / macOS / Linux</p>
+<h2>アーキテクチャ</h2>
+<figure><div class="archwrap"><a href="assets/architecture.svg"><img class="arch" src="assets/architecture.svg" alt="spring-mcp-guard アーキテクチャ図（タップで拡大）"></a></div>
+<figcaption>エージェント → MCP エンドポイント → デフォルト拒否ガード（注釈ホワイトリスト + 既存 RBAC）→ 読み取りは即時実行、書き込みは二人目の確認待ち → 全監査。小画面では横スクロール、またはタップで拡大。</figcaption></figure>
 <h2>機能</h2><div class="grid">
 <div class="card"><h3>🚫 デフォルト拒否</h3><p>注釈のないエンドポイントは不可視。tools/list は権限で絞り込み。</p></div>
 <div class="card"><h3>🔐 RBAC 再利用</h3><p>権限 SPI（自前実装）で Sa-Token / Shiro / Spring Security / データ権限に接続。</p></div>
-<div class="card"><h3>✋ 人間確認</h3><p>書き込みツールは confirmationId を返し、承認後にのみ実行。</p></div>
-<div class="card"><h3>🧾 全監査</h3><p>許可・拒否・確認待ち・承認・却下・エラー、全て記録。</p></div>
+<div class="card"><h3>✋ 二人確認</h3><p>書き込みツールは confirmationId を返し、別人の承認後にのみ実行。実行時に権限を再確認。</p></div>
+<div class="card"><h3>🧾 全監査</h3><p>許可・拒否・確認待ち・承認・却下・エラー、全て記録し API で照会可能。</p></div>
 <div class="card"><h3>🏛️ 既存資産対応</h3><p>Java 8 バイトコード、Boot 2.7 検証済み。Java 17 専用 SDK 不要。</p></div>
-<div class="card"><h3>📱 Web デモ</h3><p>iOS/Android ブラウザ対応レスポンシブ。Windows は java -jar で実行。</p></div></div>
+<div class="card"><h3>📱 Web デモ</h3><p>確認待ち一覧と監査表示付きレスポンシブ UI。iOS/Android ブラウザ対応、Windows は java -jar で実行。</p></div></div>
 <h2>クイックスタート</h2>
+<div class="warnbox">⚠️ Maven Central 未公開——まずリポジトリを clone してローカル Maven リポジトリへ install し、それから下の依存を追加してください。</div>
+<pre>git clone https://github.com/sssjack/spring-mcp-guard.git
+cd spring-mcp-guard &amp;&amp; mvn -DskipTests install</pre>
 <pre>&lt;dependency&gt;
   &lt;groupId&gt;io.github.sssjack&lt;/groupId&gt;
   &lt;artifactId&gt;spring-mcp-guard-spring-boot-starter&lt;/artifactId&gt;
-  &lt;version&gt;0.1.0&lt;/version&gt;
+  &lt;version&gt;0.2.0&lt;/version&gt;
 &lt;/dependency&gt;</pre>
 <pre>@McpExposed(description = "注文照会", readOnly = true,  permission = "order:read")
 public List&lt;Order&gt; queryOrders(String department) { /* 既存ロジック */ }
 
 @McpExposed(description = "返金", readOnly = false, permission = "order:refund")
 public String refundOrder(long orderId) { /* 人間確認後に実行 */ }</pre>
-<h2>競合比較</h2><div class="tblwrap"><table>
-<tr><th>機能</th><th>spring-mcp-guard</th><th>Spring AI MCP</th><th>springdoc MCP</th><th>api2mcp4j</th><th>Kong/Cloudflare</th></tr>
-<tr><td>Boot 2.7 / Java 8</td><td>✅</td><td>❌</td><td>❌ Boot 4</td><td>⚠️</td><td>対象外</td></tr>
-<tr><td>デフォルト拒否</td><td>✅</td><td>⚠️ 手動</td><td>⚠️ opt-in</td><td>❌</td><td>⚠️ ルート単位</td></tr>
-<tr><td>アプリ内 RBAC + データ権限</td><td>✅ SPI</td><td>❌</td><td>❌</td><td>❌</td><td>❌ エッジのみ</td></tr>
-<tr><td>書き込み人間確認</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-<tr><td>全監査ログ</td><td>✅</td><td>❌</td><td>⚠️</td><td>❌</td><td>⚠️</td></tr></table></div>
-<p class="note">2026-12-25 時点の公開ドキュメントに基づきます。</p>
+<p class="note">設定：<code>spring.mcp.guard.enabled=true</code>（デフォルト有効）· <code>spring.mcp.guard.trust-headers=false</code>（デフォルト無効——認証後に ID ヘッダーを付ける信頼済みゲートウェイ配下でのみ有効化。デモは有効、本番で直接公開しないこと）。</p>
+<h2>競合比較</h2>
+<p class="lead">opt-in 公開・承認・監査は他も追いつきました。spring-mcp-guard の差は3点に絞られます：Boot 2.7 / Java 8 の既存資産で動く、アプリ内 RBAC で <code>tools/list</code> を絞る、二人確認（承認者≠依頼者、権限を二重確認）。</p>
+<div class="tblshell"><div class="tblwrap"><table>
+<thead><tr><th scope="col">機能</th><th scope="col">spring-mcp-guard</th><th scope="col">Spring AI MCP</th><th scope="col">springdoc MCP</th><th scope="col">api2mcp4j</th><th scope="col">Kong/Cloudflare</th></tr></thead>
+<tbody>
+<tr><th scope="row">Boot 2.7 / Java 8</th><td>✅</td><td>❌</td><td>❌ Boot 4</td><td>❌ Java 17+ / Boot 4 必須</td><td>対象外</td></tr>
+<tr><th scope="row">デフォルト拒否</th><td>✅ 注釈</td><td>⚠️ 手動登録</td><td>✅ opt-in</td><td>❌</td><td>⚠️ ルート単位</td></tr>
+<tr><th scope="row">tools/list の権限フィルタ</th><td>✅ RBAC で絞り込み</td><td>❌</td><td>❌</td><td>❌</td><td>⚠️ ルート単位</td></tr>
+<tr><th scope="row">アプリ内 RBAC + データ権限</th><td>✅ SPI</td><td>❌</td><td>❌</td><td>❌</td><td>❌ エッジのみ</td></tr>
+<tr><th scope="row">書き込み人間確認</th><td>✅ 二人確認*</td><td>❌</td><td>⚠️ mutating ツールはデフォルト承認必須だが自己承認可</td><td>❌</td><td>❌</td></tr>
+<tr><th scope="row">監査ログ</th><td>✅</td><td>❌</td><td>✅ 構造化監査、マスキング付き</td><td>❌</td><td>⚠️</td></tr>
+<tr><th scope="row">管理ダッシュボード</th><td>⚠️ デモ画面 + 確認待ち/監査 API</td><td>❌</td><td>✅ 内蔵</td><td>❌</td><td>⚠️ ベンダーコンソール</td></tr>
+</tbody></table></div></div>
+<p class="note">✅ 内蔵 · ⚠️ 部分対応 / 手動 / 条件付き · ❌ 非対応。*承認者は依頼者と別人必須。依頼時と実行時に権限を再確認。2026-12-25 時点の公開ドキュメントに基づきます。小画面では表は横スクロールできます。</p>
 <h2>デモのデプロイ</h2>
 <pre># Windows / macOS / Linux 共通、JDK 8+
-java -jar spring-mcp-guard-demo-0.1.0.jar
+java -jar spring-mcp-guard-demo-0.2.0.jar
 # http://localhost:8080（同一 LAN のスマホ: http://&lt;PCのIP&gt;:8080）</pre>
 <p class="lead">iOS/Android/Windows ネイティブアプリはなく、デモとサイトは Web 形式です。Boot 3 は javax→jakarta の import 変更が必要で、検証済みモジュールはロードマップ上です。</p>
 </section>
-<h2 style="text-align:center">Architecture</h2><a href="assets/architecture.svg"><img class="arch" src="assets/architecture.svg" alt="spring-mcp-guard architecture (tap to enlarge)"></a>
 </main>
-<footer>spring-mcp-guard · MIT License · <a href="https://github.com/sssjack/spring-mcp-guard" style="color:var(--acc)">github.com/sssjack/spring-mcp-guard</a></footer>
+<footer>
+<div data-lang="en">spring-mcp-guard · MIT License · <a href="https://github.com/sssjack/spring-mcp-guard">github.com/sssjack/spring-mcp-guard</a> · Deny by default, confirm writes, audit everything.</div>
+<div data-lang="zh">spring-mcp-guard · MIT 许可证 · <a href="https://github.com/sssjack/spring-mcp-guard">github.com/sssjack/spring-mcp-guard</a> · 默认拒绝、写操作确认、全量审计。</div>
+<div data-lang="ja">spring-mcp-guard · MIT ライセンス · <a href="https://github.com/sssjack/spring-mcp-guard">github.com/sssjack/spring-mcp-guard</a> · デフォルト拒否、書き込み確認、全監査。</div>
+</footer>
 <script>
-function setLang(l){document.querySelectorAll('[data-lang]').forEach(e=>e.classList.toggle('show',e.dataset.lang===l));
-document.querySelectorAll('[data-set]').forEach(b=>b.classList.toggle('on',b.dataset.set===l));
-document.documentElement.lang=l==='zh'?'zh-CN':l;try{localStorage.setItem('smg-lang',l)}catch(e){}}
-document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>setLang(b.dataset.set));
-try{const s=localStorage.getItem('smg-lang')||((navigator.language||'en').startsWith('zh')?'zh':(navigator.language||'en').startsWith('ja')?'ja':'en');setLang(s);}catch(e){}
+'use strict';
+var COPY={en:{copy:'Copy',copied:'Copied!',fail:'Copy failed'},
+          zh:{copy:'复制',copied:'已复制！',fail:'复制失败'},
+          ja:{copy:'コピー',copied:'コピー済み！',fail:'コピー失敗'}};
+var curLang=window.__smgLang||'en';
+function setLang(l){
+  curLang=l;
+  document.documentElement.lang=(l==='zh'?'zh-CN':l);
+  document.documentElement.setAttribute('data-lang',l);
+  document.querySelectorAll('[data-set]').forEach(function(b){
+    var on=b.dataset.set===l;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  var meta=window.__smgMeta[l];
+  document.title=meta.title;
+  ['metaDesc','ogDesc','twDesc'].forEach(function(id){var e=document.getElementById(id);if(e)e.setAttribute('content',meta.desc);});
+  ['ogTitle','twTitle'].forEach(function(id){var e=document.getElementById(id);if(e)e.setAttribute('content',meta.title);});
+  document.querySelectorAll('.copybtn').forEach(function(b){if(!b.dataset.busy)b.textContent=COPY[l].copy;});
+  try{localStorage.setItem('smg-lang',l);}catch(e){}
+}
+document.querySelectorAll('[data-set]').forEach(function(b){b.onclick=function(){setLang(b.dataset.set);};});
+
+/* Inject a copy button into every code block (clipboard API + textarea fallback). */
+document.querySelectorAll('pre').forEach(function(pre){
+  var wrap=document.createElement('div');wrap.className='codewrap';
+  pre.parentNode.insertBefore(wrap,pre);wrap.appendChild(pre);
+  var btn=document.createElement('button');
+  btn.type='button';btn.className='copybtn';btn.textContent=COPY[curLang].copy;
+  btn.setAttribute('aria-label',COPY[curLang].copy);
+  btn.onclick=async function(){
+    var text=pre.textContent,ok=false;
+    try{
+      if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);ok=true;}
+    }catch(e){}
+    if(!ok){
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.select();
+        ok=document.execCommand('copy');document.body.removeChild(ta);
+      }catch(e){ok=false;}
+    }
+    btn.dataset.busy='1';
+    btn.textContent=ok?COPY[curLang].copied:COPY[curLang].fail;
+    setTimeout(function(){delete btn.dataset.busy;btn.textContent=COPY[curLang].copy;},1600);
+  };
+  wrap.appendChild(btn);
+});
+
+/* Fade the table's right-edge scroll hint once scrolled to the end. */
+document.querySelectorAll('.tblshell').forEach(function(shell){
+  var wrap=shell.querySelector('.tblwrap');
+  function check(){
+    var atEnd=wrap.scrollLeft+wrap.clientWidth>=wrap.scrollWidth-4;
+    shell.classList.toggle('atend',atEnd);
+  }
+  wrap.addEventListener('scroll',check,{passive:true});
+  window.addEventListener('resize',check);
+  check();
+});
+
+setLang(curLang);
 </script></body></html>

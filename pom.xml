@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.sssjack</groupId>
   <artifactId>spring-mcp-guard-parent</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <packaging>pom</packaging>
   <name>spring-mcp-guard</name>
   <description>Deny-by-default MCP exposure for existing Spring Boot 2/3 applications</description>
@@ -20,6 +20,7 @@
   <modules>
     <module>spring-mcp-guard-spring-boot-starter</module>
     <module>examples/demo</module>
+    <module>examples/identity-examples</module>
   </modules>
   <dependencyManagement><dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-dependencies</artifactId><version>${spring-boot.version}</version><type>pom</type><scope>import</scope></dependency>
