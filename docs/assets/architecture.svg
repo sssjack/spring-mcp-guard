@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" font-family="system-ui,sans-serif">
+<rect width="920" height="300" rx="18" fill="#0f172a"/>
+<g fill="#1e293b" stroke="#38bdf8" stroke-width="1.5">
+<rect x="30" y="105" width="150" height="90" rx="12"/><rect x="255" y="105" width="170" height="90" rx="12"/>
+<rect x="500" y="40" width="180" height="70" rx="12"/><rect x="500" y="190" width="180" height="70" rx="12"/>
+<rect x="745" y="105" width="145" height="90" rx="12"/></g>
+<g fill="#e2e8f0" font-size="17" text-anchor="middle" font-weight="600">
+<text x="105" y="143">AI Agent</text><text x="340" y="143">POST /mcp</text>
+<text x="590" y="80">RBAC check</text><text x="590" y="230">Human confirm</text>
+<text x="817" y="143">@McpExposed</text></g>
+<g fill="#94a3b8" font-size="13" text-anchor="middle">
+<text x="105" y="168">MCP client</text><text x="340" y="168">deny by default</text>
+<text x="590" y="100">reuse your permissions</text><text x="590" y="250">write tools only</text>
+<text x="817" y="168">existing methods</text></g>
+<g stroke="#38bdf8" stroke-width="2.5" fill="none" marker-end="url(#a)">
+<path d="M180 150 H250"/><path d="M425 135 L495 85"/><path d="M425 165 L495 215"/>
+<path d="M680 75 L745 130"/><path d="M680 225 L745 170"/></g>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6" fill="#38bdf8"/></marker></defs>
+<text x="460" y="288" fill="#64748b" font-size="13" text-anchor="middle">Every call outcome is audit-logged · Unannotated endpoints stay invisible</text>
+</svg>

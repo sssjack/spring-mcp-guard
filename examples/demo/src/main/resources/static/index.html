@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>spring-mcp-guard demo</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--fg:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--ok:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(24px,5vw,36px);margin:8px 0}.sub{color:var(--mut);line-height:1.6}
+.card{background:var(--card);border:1px solid #334155;border-radius:14px;padding:18px;margin:16px 0}
+button{background:var(--acc);color:#082f49;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0;min-height:44px}
+button.warn{background:var(--warn);color:#451a03}button.ok{background:var(--ok);color:#052e16}
+pre{background:#020617;border-radius:10px;padding:14px;overflow:auto;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+label{display:block;color:var(--mut);font-size:13px;margin:10px 0 4px}
+input{width:100%;min-height:44px;padding:11px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:var(--fg);font-size:16px}
+.badge{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:#164e63;color:#a5f3fc;font-size:12px;margin-right:6px}
+@media(max-width:480px){button{width:100%;margin:4px 0}}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style></head><body><main>
+<span class="badge">deny by default</span><span class="badge">RBAC</span><span class="badge">human confirmation</span><span class="badge">audit</span>
+<h1>🛡️ spring-mcp-guard demo</h1>
+<p class="sub">Existing Spring Boot endpoints, exposed to AI agents only where you annotate them.
+Read-only tools run immediately; write tools wait for human confirmation. Works in mobile browsers (iOS Safari / Android) and on Windows via <code>java -jar</code>.</p>
+
+<div class="card"><h2>1. Identity (demo headers)</h2>
+<label for="principal">Principal</label><input id="principal" value="alice">
+<label for="perms">Permissions (comma separated)</label><input id="perms" value="order:read,order:refund,mcp:confirm">
+</div>
+
+<div class="card"><h2>2. Try the MCP endpoint</h2>
+<button onclick="rpc('tools/list',{})">tools/list</button>
+<button onclick="rpc('tools/call',{name:'queryOrders',arguments:{department:'sales'}})">Call queryOrders (read-only)</button>
+<button class="warn" onclick="refund()">Call refundOrder (write)</button>
+<button class="ok" id="approveBtn" style="display:none" onclick="approve()">✅ Approve pending refund</button>
+<pre id="out">Click a button…</pre></div>
+
+<div class="card"><h2>How it works</h2>
+<p class="sub">Only <code>@McpExposed</code> methods are listed. Remove <code>order:refund</code> above and refund disappears from tools/list.
+The refund call returns a <code>confirmationId</code> and does nothing until a human approves it. Every outcome is audit-logged.</p></div>
+</main>
+<script>
+let confirmationId=null;
+function headers(){return {'Content-Type':'application/json','X-Mcp-Principal':document.getElementById('principal').value,'X-Mcp-Permissions':document.getElementById('perms').value};}
+async function show(res){const t=await res.text();document.getElementById('out').textContent=t;try{return JSON.parse(t);}catch(e){return null;}}
+async function rpc(method,params){document.getElementById('out').textContent='Loading…';try{const r=await fetch('/mcp',{method:'POST',headers:headers(),body:JSON.stringify({jsonrpc:'2.0',id:Date.now(),method:method,params:params})});return show(r);}catch(e){document.getElementById('out').textContent='Request failed: '+e.message;}}
+async function refund(){const j=await rpc('tools/call',{name:'refundOrder',arguments:{orderId:1001}});
+  confirmationId=j&&j.result&&j.result.confirmationId;
+  document.getElementById('approveBtn').style.display=confirmationId?'inline-block':'none';}
+async function approve(){if(!confirmationId)return;
+  const r=await fetch('/mcp/confirmations/'+confirmationId+'/approve',{method:'POST',headers:headers()});
+  await show(r);document.getElementById('approveBtn').style.display='none';confirmationId=null;}
+</script></body></html>
